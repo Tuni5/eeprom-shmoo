@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shmoo-dut · loopback</title>
+<script>
+  // Same theme choice as the main page (auto, light, dark), remembered in this browser.
+  (function () {
+    let choice = "auto";
+    try { choice = localStorage.getItem("theme") || "auto"; } catch {}
+    const dark = choice === "dark" || (choice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  })();
+</script>
+<style>
+  :root {
+    --bg: #eef0f3; --panel: #ffffff; --panel-2: #f6f7f9; --ink: #1a2027; --muted: #5b6672;
+    --rule: #d5dae0; --rule-2: #c3cad2; --accent: #0b63ce; --on-accent: #ffffff;
+    --ok: #2f9e44; --bad: #d9363e; color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #101419; --panel: #181d24; --panel-2: #1f252d; --ink: #e4e8ec; --muted: #9aa4af;
+    --rule: #2e3640; --rule-2: #3d4652; --accent: #5aa2ff; --on-accent: #0b1420;
+    --ok: #4cc26a; --bad: #ff6a70; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 20px;
+           background: var(--panel); border-bottom: 1px solid var(--rule); }
+  header h1 { font-size: 16px; font-weight: 600; margin: 0; }
+  header h1 span { color: var(--muted); font-weight: 400; }
+  header a { color: var(--accent); }
+  .right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  main { padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; max-width: 1400px; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; }
+  .card > h2 { font-size: 13px; font-weight: 600; margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+  .settings { display: flex; flex-wrap: wrap; gap: 14px 22px; padding: 14px; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label, .field .label { font-size: 12px; color: var(--muted); }
+  .row { display: flex; align-items: center; gap: 6px; }
+  .hint { font-size: 12.5px; color: var(--muted); }
+  .error { color: var(--bad); font-size: 13px; }
+  select, input { height: 32px; padding: 0 9px; border: 1px solid var(--rule-2); border-radius: 5px; background: var(--panel); }
+  input[type=number] { width: 80px; }
+  #data { width: 140px; font-family: ui-monospace, Consolas, monospace; text-transform: uppercase; }
+  .btn { height: 32px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: 5px; background: var(--panel); cursor: pointer; }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .5; cursor: progress; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .note { padding: 0 14px 12px; }
+  .status i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); margin-right: 6px; }
+  .status.online i { background: var(--ok); }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 12px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  td { padding: 5px 12px; border-bottom: 1px solid var(--rule); white-space: nowrap; vertical-align: top; }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .bits b { color: var(--bad); }
+  .pass { color: var(--ok); font-weight: 600; }
+  .fail { color: var(--bad); font-weight: 600; }
+  .count { color: var(--muted); }
+  svg text { font: 11px system-ui, sans-serif; fill: var(--muted); }
+  svg .trace { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+  svg .grid { stroke: var(--rule); stroke-width: 1; }
+  svg .rise { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 4; }
+  svg .read { stroke: var(--accent); stroke-width: 2; opacity: .8; }
+  svg .good { fill: var(--ok); font-weight: 600; } svg .bad { fill: var(--bad); font-weight: 600; }
+  svg .label { fill: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>shmoo-dut <span>loopback</span></h1>
+  <a href="/">← shmoo</a>
+  <div class="right">
+    <select id="port" aria-label="Pico port"></select>
+    <button class="btn" id="connect" type="button">Connect</button>
+    <span class="status" id="status"><i></i><span>offline</span></span>
+  </div>
+</header>
+
+<main>
+  <section class="card" aria-label="Loopback settings">
+    <h2>Send</h2>
+    <div class="settings">
+      <div class="field">
+        <label for="engine">SPI engine</label>
+        <select id="engine">
+          <option value="pio">PIO</option>
+          <option value="hw">Hardware SPI</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="data">Bytes (hex)</label>
+        <input type="text" id="data" value="A6" spellcheck="false">
+      </div>
+      <div class="field">
+        <span class="label">SCK (MHz)</span>
+        <div class="row">
+          <input type="number" id="f-start" value="1" step="any" aria-label="from (MHz)">
+          <span class="hint">to</span>
+          <input type="number" id="f-stop" value="63" step="any" aria-label="to (MHz)">
+          <span class="hint">step</span>
+          <input type="number" id="f-step" value="1" step="any" aria-label="step (MHz)">
+        </div>
+      </div>
+      <div class="field">
+        <label for="reps">Repeats</label>
+        <input type="number" id="reps" value="20" min="1" max="1000">
+      </div>
+      <div class="field">
+        <label for="sample">Read MISO (cycles after rise, PIO)</label>
+        <input type="number" id="sample" value="0" min="0" max="15">
+      </div>
+      <button class="btn primary" id="send" type="button">Send</button>
+    </div>
+    <div class="note hint">Remove the chip. One jumper from GP3 (MOSI) to GP4 (MISO), nothing else.
+      CS1 (GP8) goes low around each exchange: use it as the analyzer's enable.
+      Avoid 55 or AA: a shift by two bits gives the same byte back.</div>
+    <div class="note error" id="error"></div>
+  </section>
+
+  <section class="card" aria-label="Pin settings">
+    <h2>Pins</h2>
+    <div class="table-wrap" id="pads"><p class="note hint">Connect the Pico to see its pin settings.</p></div>
+    <div class="note hint">Output edge (fast slew, drive) and input threshold (Schmitt trigger) per SPI pin.
+      Set until the Pico restarts; after a restart config.py applies again. Every run records them.</div>
+    <div class="note error" id="pad-error"></div>
+  </section>
+
+  <section class="card" aria-label="Capture inside the Pico">
+    <h2>Inside the Pico (PIO only)</h2>
+    <div class="settings">
+      <div class="field">
+        <label for="cap-f">SCK (MHz)</label>
+        <input type="number" id="cap-f" value="50" step="any">
+      </div>
+      <button class="btn" id="capture" type="button">Capture one byte</button>
+      <span class="hint">Sends the first byte above. A second state machine reads SCK, MOSI and MISO at every
+        system clock, as the PIO sees them.</span>
+    </div>
+    <div class="note error" id="cap-error"></div>
+    <div class="table-wrap note" id="cap-result"></div>
+  </section>
+
+  <section class="card" aria-label="Readback">
+    <h2 id="result-title">Readback</h2>
+    <div class="table-wrap" id="result"><p class="note hint">Nothing sent yet.</p></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+async function api(method, path, body) {
+  const response = await fetch(path, {
+    method, headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const d = data?.detail;
+    throw new Error(d?.message || (Array.isArray(d) ? d.map((x) => `${x.loc?.slice(-1)[0]}: ${x.msg}`).join("; ") : `HTTP ${response.status}`));
+  }
+  return data;
+}
+
+let picoConnected = false;
+
+async function refresh() {
+  const [ports, status] = await Promise.all([api("GET", "/api/ports"), api("GET", "/api/status")]);
+  const p = status.pico;
+  picoConnected = p.connected;
+  $("port").innerHTML = ports.map((x) => `<option value="${x.port}">${x.port} · ${x.description || ""}</option>`).join("");
+  if (p.port) $("port").value = p.port;
+  $("port").disabled = p.connected;
+  $("connect").textContent = p.connected ? "Disconnect" : "Connect";
+  $("status").classList.toggle("online", p.connected);
+  $("status").querySelector("span").textContent = p.connected ? `${p.identity.board}, fw ${p.identity.version}` : "offline";
+  loadPads();
+}
+
+async function toggleConnect() {
+  $("error").textContent = "";
+  try {
+    if (picoConnected) await api("POST", "/api/pico/disconnect");
+    else await api("POST", "/api/pico/connect", { port: $("port").value });
+  } catch (error) { $("error").textContent = error.message; }
+  await refresh();
+}
+
+// Bits of the received bytes; a bit that differs from what was sent is bold red.
+function bits(hex, sentHex) {
+  const out = [];
+  for (let i = 0; i < hex.length; i += 2) {
+    const got = parseInt(hex.substr(i, 2), 16), want = parseInt(sentHex.substr(i, 2), 16);
+    let byte = "";
+    for (let b = 7; b >= 0; b--) {
+      const g = (got >> b) & 1;
+      byte += g === ((want >> b) & 1) ? g : `<b>${g}</b>`;
+    }
+    out.push(byte);
+  }
+  return out.join(" ");
+}
+
+function show(result) {
+  const pio = result.engine === "pio";
+  const sent = result.sent;
+  const head = `<tr><th>SCK MHz</th><th>period</th>${pio ? "<th>low / high</th><th>read at</th>" : ""}` +
+               `<th>pass</th><th>sent</th><th>received</th></tr>`;
+  const rows = result.rows.map((r) => {
+    const ok = r.passed === r.total;
+    const received = r.received.map((x) =>
+      `<div><span class="mono">${x.hex.toUpperCase()}</span>  <span class="mono bits">${bits(x.hex, sent)}</span>` +
+      (r.received.length > 1 || x.count !== r.total ? ` <span class="count">×${x.count}</span>` : "") + `</div>`).join("");
+    const ns = (cycles) => (cycles * 1e9 / result.f_sys_hz).toFixed(1);
+    return `<tr><td>${(r.actual_hz / 1e6).toFixed(3)}</td><td>${r.period_ns.toFixed(1)} ns</td>` +
+      (pio ? `<td>${ns(r.lo)} / ${ns(r.hi)} ns</td><td>+${ns(r.sample)} ns</td>` : "") +
+      `<td class="${ok ? "pass" : "fail"}">${r.passed}/${r.total}</td>` +
+      `<td><span class="mono">${sent.toUpperCase()}</span>  <span class="mono bits">${bits(sent, sent)}</span></td>` +
+      `<td>${received}</td></tr>`;
+  }).join("");
+  $("result-title").textContent = `Readback, ${pio ? "PIO" : "hardware SPI"}, slowest first`;
+  $("result").innerHTML = `<table>${head}${rows}</table>`;
+}
+
+async function send() {
+  $("error").textContent = "";
+  $("send").disabled = true;
+  try {
+    show(await api("POST", "/api/loop", {
+      engine: $("engine").value, data_hex: $("data").value.replace(/\s+/g, ""),
+      f_start_mhz: Number($("f-start").value), f_stop_mhz: Number($("f-stop").value),
+      f_step_mhz: Number($("f-step").value), reps: Number($("reps").value), sample: Number($("sample").value),
+    }));
+  } catch (error) { $("error").textContent = error.message; }
+  finally { $("send").disabled = false; }
+}
+
+// One step trace per signal, one column per system clock.
+function drawCapture(r) {
+  const cw = 13, left = 52, rowH = 46, top = 34, n = r.samples.length;
+  const width = left + n * cw + 10, height = top + 3 * rowH + 30;
+  const ns = 1e9 / r.f_sys_hz;
+  const out = [`<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`];
+  for (let c = 0; c <= n; c++) {
+    out.push(`<line class="grid" x1="${left + c * cw}" y1="${top - 6}" x2="${left + c * cw}" y2="${top + 3 * rowH - 10}"/>`);
+    if (c % 5 === 0) out.push(`<text x="${left + c * cw}" y="${top + 3 * rowH + 8}" text-anchor="middle">${c}</text>`);
+  }
+  out.push(`<text x="${left}" y="${top + 3 * rowH + 24}">system clocks (${ns.toFixed(2)} ns each)</text>`);
+  ["SCK", "MOSI", "MISO"].forEach((name, i) => {
+    const y0 = top + i * rowH, hiY = y0 + 4, loY = y0 + rowH - 18;
+    out.push(`<text class="label" x="6" y="${(hiY + loY) / 2 + 4}">${name}</text>`);
+    let d = "";
+    r.samples.forEach((smp, c) => {
+      const y = smp[i] ? hiY : loY;
+      d += (c === 0 ? `M${left},${y}` : `V${y}`) + `H${left + (c + 1) * cw}`;
+    });
+    out.push(`<path class="trace" d="${d}"/>`);
+  });
+  // Dashed: where the recorder sees SCK rise. Solid: where the PIO really reads MISO.
+  r.rises.forEach((rise) => {
+    const x = left + rise.cycle * cw;
+    out.push(`<line class="rise" x1="${x}" y1="${top - 6}" x2="${x}" y2="${top + 3 * rowH - 10}"/>`);
+  });
+  r.reads.forEach((read, k) => {
+    const x = left + read.cycle * cw + cw / 2, want = (r.sent >> (7 - k)) & 1;
+    out.push(`<line class="read" x1="${x}" y1="${top - 6}" x2="${x}" y2="${top + 3 * rowH - 10}"/>`);
+    out.push(`<text class="${read.miso === want ? "good" : "bad"}" x="${x}" y="${top - 12}" text-anchor="middle">${read.miso}</text>`);
+  });
+  out.push(`</svg>`);
+  const hex = (b) => b.toString(16).toUpperCase().padStart(2, "0");
+  return `<p>Sent <span class="mono">${hex(r.sent)}</span>, PIO read <span class="mono ${r.received === r.sent ? "pass" : "fail"}">${hex(r.received)}</span>` +
+    ` at ${(r.actual_hz / 1e6).toFixed(3)} MHz: SCK low ${r.lo}, high ${r.hi} clocks, MISO read +${r.sample}.` +
+    ` Blue lines: where the PIO reads MISO, with the bit it reads (red if wrong). Dotted: where the recorder sees SCK rise; the PIO reads earlier, because SCK takes a few clocks to come back in.</p>` + out.join("");
+}
+
+async function capture() {
+  $("cap-error").textContent = "";
+  $("capture").disabled = true;
+  try {
+    const r = await api("POST", "/api/loop/capture", {
+      data_hex: $("data").value.replace(/\s+/g, "").slice(0, 2) || "A6",
+      f_mhz: Number($("cap-f").value), sample: Number($("sample").value),
+    });
+    $("cap-result").innerHTML = drawCapture(r);
+  } catch (error) { $("cap-error").textContent = error.message; }
+  finally { $("capture").disabled = false; }
+}
+
+// Pin settings: one row per SPI pin, read back from the pad register after every change.
+async function loadPads() {
+  if (!picoConnected) { $("pads").innerHTML = `<p class="note hint">Connect the Pico to see its pin settings.</p>`; return; }
+  try { showPads(await api("GET", "/api/pico/pads")); $("pad-error").textContent = ""; }
+  catch (error) { $("pads").innerHTML = ""; $("pad-error").textContent = error.message; }
+}
+
+function showPads(pads) {
+  const sel = (id, options, value) => `<select id="${id}">` +
+    options.map(([v, label]) => `<option value="${v}"${String(v) === String(value) ? " selected" : ""}>${label}</option>`).join("") + `</select>`;
+  const rows = pads.map((p) => `<tr><td><b>${p.role}</b></td>` +
+    `<td>${sel(`drv-${p.role}`, [[2, "2 mA"], [4, "4 mA"], [8, "8 mA"], [12, "12 mA"]], p.drive_ma)}</td>` +
+    `<td>${sel(`slew-${p.role}`, [[false, "slow"], [true, "fast"]], p.slew_fast)}</td>` +
+    `<td>${sel(`smt-${p.role}`, [[true, "on"], [false, "off"]], p.schmitt)}</td>` +
+    `<td class="mono">${p.raw}</td>` +
+    `<td><button class="btn" data-pad="${p.role}" type="button">Set</button></td></tr>`).join("");
+  $("pads").innerHTML = `<table><tr><th>Pin</th><th>Drive</th><th>Slew</th><th>Schmitt trigger</th><th>Register</th><th></th></tr>${rows}</table>`;
+  document.querySelectorAll("[data-pad]").forEach((b) => b.onclick = () => setPad(b.dataset.pad));
+}
+
+async function setPad(role) {
+  $("pad-error").textContent = "";
+  try {
+    await api("POST", "/api/pico/pad", {
+      role, drive_ma: Number($(`drv-${role}`).value),
+      slew_fast: $(`slew-${role}`).value === "true", schmitt: $(`smt-${role}`).value === "true",
+    });
+    await loadPads();
+  } catch (error) { $("pad-error").textContent = error.message; }
+}
+
+$("capture").onclick = capture;
+$("connect").onclick = toggleConnect;
+$("send").onclick = send;
+$("engine").onchange = () => { $("sample").disabled = $("engine").value !== "pio"; };
+refresh();
+</script>
+</body>
+</html>

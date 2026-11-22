@@ -1,0 +1,119 @@
+# Devices under test. Data, not code: the sweep reads the block chosen in the
+# GUI, the plot reads the same block for the datasheet window.
+#
+#   addr_bytes      address bytes after the command byte
+#   page_size       bytes per write page; the sweep reads one page per repetition
+#   needs_erase     NOR flash: erase the 4 KB sector (0x20) before writing
+#   jedec           what 0x9F must answer; empty if the part has no JEDEC ID
+#   vcc_*           operating range, and the absolute maximum OVP may never exceed
+#   nominal_v       voltage the pattern is written and checked at
+#   cs              socket on the board (U1..U4 = CS1..CS4); the run refuses any
+#                   other CS, so a part and its socket cannot be mixed up.
+#                   Without it the CS is chosen in the GUI.
+#                   "Complete run" measures every device that has a cs, in CS order.
+#   [[limits]]      guaranteed maximum clock for READ (0x03) in a supply range;
+#                   where ranges overlap, the highest clock that applies counts
+
+# --- shmoo-dut board, U1..U4 on CS1..CS4 -------------------------------------------
+
+[25lc256]
+cs            = 1               # U1
+name          = "25LC256 (Microchip)"
+source        = "Microchip DS20001822J, 25AA256/25LC256"
+addr_bytes    = 2
+page_size     = 64
+needs_erase   = false
+jedec         = ""
+vcc_min_v     = 2.5
+vcc_max_v     = 5.5
+vcc_abs_max_v = 6.5
+nominal_v     = 3.3
+
+[[25lc256.limits]]
+v_min    = 4.5
+v_max    = 5.5
+f_max_hz = 10e6
+
+[[25lc256.limits]]
+v_min    = 2.5
+v_max    = 4.5
+f_max_hz = 5e6
+
+[at25256b]
+cs            = 2               # U2
+name          = "AT25256B (Microchip, formerly Atmel)"
+source        = "Atmel 8698 AT25128B/AT25256B; abs. max = maximum operating voltage 6.25 V"
+addr_bytes    = 2
+page_size     = 64
+needs_erase   = false
+jedec         = ""
+vcc_min_v     = 1.8
+vcc_max_v     = 5.5
+vcc_abs_max_v = 6.25
+nominal_v     = 3.3
+
+[[at25256b.limits]]
+v_min    = 4.5
+v_max    = 5.5
+f_max_hz = 20e6
+
+[[at25256b.limits]]
+v_min    = 2.5
+v_max    = 5.5
+f_max_hz = 10e6
+
+[[at25256b.limits]]
+v_min    = 1.8
+v_max    = 5.5
+f_max_hz = 5e6
+
+[m95256w]
+cs            = 3               # U3
+name          = "M95256-W (ST)"
+source        = "ST DS4712 Rev 22; has ECC on groups of four bytes"
+addr_bytes    = 2
+page_size     = 64
+needs_erase   = false
+jedec         = ""
+vcc_min_v     = 2.5
+vcc_max_v     = 5.5
+vcc_abs_max_v = 6.5
+nominal_v     = 3.3
+
+[[m95256w.limits]]
+v_min    = 4.5
+v_max    = 5.5
+f_max_hz = 20e6
+
+[[m95256w.limits]]
+v_min    = 2.5
+v_max    = 4.5
+f_max_hz = 10e6
+
+[cat25256]
+cs            = 4               # U4
+name          = "CAT25256 (onsemi)"
+source        = "onsemi CAT25256/D, new product Rev E (mature product: 10 MHz max); has ECC"
+addr_bytes    = 2
+page_size     = 64
+needs_erase   = false
+jedec         = ""
+vcc_min_v     = 1.8
+vcc_max_v     = 5.5
+vcc_abs_max_v = 6.5
+nominal_v     = 3.3
+
+[[cat25256.limits]]
+v_min    = 4.5
+v_max    = 5.5
+f_max_hz = 20e6
+
+[[cat25256.limits]]
+v_min    = 2.5
+v_max    = 5.5
+f_max_hz = 10e6
+
+[[cat25256.limits]]
+v_min    = 1.8
+v_max    = 5.5
+f_max_hz = 5e6

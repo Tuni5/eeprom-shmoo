@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "inputs": [
+    { "id": "port", "type": "promptString", "description": "Serial port of the Pico", "default": "COM3" }
+  ],
+  "tasks": [
+    {
+      "label": "Start server (http://localhost:8000)",
+      "type": "shell",
+      "command": "python host/server.py",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Upload firmware to Pico",
+      "type": "shell",
+      "command": "mpremote connect ${input:port} cp firmware/pico/config.py firmware/pico/main.py firmware/pico/status_led.py : + reset",
+      "problemMatcher": []
+    }
+  ]
+}
