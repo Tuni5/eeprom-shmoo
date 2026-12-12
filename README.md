@@ -1,4 +1,4 @@
-# shmoo-dut software
+# eeprom-shmoo
 
 Shmoo plots of SPI memories: SCK on X, VDUT on Y, N reads per cell.
 The Pico moves bytes, the host decides everything, the browser shows it.
