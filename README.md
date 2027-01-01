@@ -5,6 +5,8 @@ The Pico moves bytes, the host decides everything, the browser shows it.
 Target: the shmoo-dut board rev A with four SPI EEPROMs (U1..U4), a TMP275 and
 an RGB status LED.
 
+![shmoo-dut rev A: the four EEPROMs on the left, the level shifters next to them, the Raspberry Pi Pico 2 on the right](docs/board.jpg)
+
 **Built and measured by [Tony Frank](https://tonyfrank.com).** I design, bring up and measure FPGA and memory boards. Got one that doesn't behave? [Write to me](https://tonyfrank.com/#contact).
 
 ## Result

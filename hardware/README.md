@@ -1,5 +1,7 @@
 # shmoo-dut rev A
 
+![shmoo-dut rev A from the top](../docs/board.jpg)
+
 KiCad 10 project of the board. Open `shmoo-dut.kicad_pro`.
 
 - Four SPI EEPROMs with the same pinout on one bus, each with its own chip select.
