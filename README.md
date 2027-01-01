@@ -7,6 +7,30 @@ an RGB status LED.
 
 **Built and measured by [Tony Frank](https://tonyfrank.com).** I design, bring up and measure FPGA and memory boards. Got one that doesn't behave? [Write to me](https://tonyfrank.com/#contact).
 
+## Result
+
+![Shmoo maps of the four EEPROMs, supply voltage against SPI clock. All four pass everywhere inside their datasheet limit](docs/four-chips.png)
+
+| Chip | Fastest at 5 V | at 3.3 V | at 1.8 V |
+|---|---|---|---|
+| Microchip AT25256B | 30 MHz | 30 MHz | 18.8 MHz |
+| ST M95256-W | 30 MHz | 25 MHz | 10.7 MHz |
+| Microchip 25LC256 | 21.4 MHz | 21.4 MHz | 8.8 MHz |
+| onsemi CAT25256 | 21.4 MHz | 21.4 MHz | 12.5 MHz |
+
+One chip of each type, about 25 °C, 20 reads per cell. All four pass everywhere
+their datasheet allows.
+
+In the first run the CAT25256 stopped at 13.6 MHz, inside its datasheet limit.
+The Pico read MISO at the rising clock edge then, and the Pico and the level
+shifters use 20.5 ns of that time. Since January 2027 it reads at the end of the
+bit:
+
+![Two maps of the CAT25256, read at the clock edge and read at the end of the bit](docs/cat25256-two-runs.png)
+
+Both runs as a table: [data/shmoo.csv](data/shmoo.csv), one line per cell. The
+STDF files are in `runs/`. More on the [project page](https://tonyfrank.com/projects/eeprom-shmoo/).
+
 ## Start
 
 ```powershell
@@ -193,8 +217,10 @@ without a new firmware.
 - **PIO**: a state machine on the system clock. The SCK period is any whole
   number of system clocks, 8 ns steps at 125 MHz: 62.5, 41.7, 31.25, 25 MHz ...
   An odd number of cycles makes the low phase one cycle longer than the high
-  phase (marked `*` in the plot). MISO is read at the rising edge, so the read
-  margin is the low phase. The input synchronizer is bypassed for MISO
+  phase (marked `*` in the plot). MISO is read in the last system clock of the
+  high phase, which leaves almost the whole period for the chip, the level
+  shifters and the Pico. Runs before January 2027 read it at the rising edge, with
+  the low phase as the read margin. The input synchronizer is bypassed for MISO
   (`PIO_SYNC_BYPASS` in `firmware/pico/config.py`); with it, the PIO would see
   MISO two cycles late and 62.5 MHz could never pass.
 - 20 ns (50 MHz) is not on the 125 MHz grid. `SYS_HZ` in the firmware config
@@ -223,7 +249,9 @@ host/stdf.py          STDF V4 writer, the shmoo mapping
 host/devices.toml     device data and datasheet limits
 host/sim.py           simulated Pico and OWON
 ui/index.html         GUI
-runs/                 one JSONL file per run
+runs/                 one JSONL and one STDF file per run (JSONL is not in the repository)
+data/shmoo.csv        both complete runs as one table
+docs/                 the maps above
 ```
 
 ## Not verified on hardware yet

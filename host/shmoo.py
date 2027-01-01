@@ -66,7 +66,7 @@ def pio_plan(f_sys: int, requested_hz: list[float], min_low: int = 1) -> list[di
                    if f_sys % d == 0 and math.ceil(cycles / d) <= 2 * PIO_MAX_PHASE)
         n = max(2, math.ceil(cycles / div))
         lo, hi = n - n // 2, n // 2
-        plans.setdefault(n * div, {"lo": lo, "hi": hi, "s": 0, "div": div,
+        plans.setdefault(n * div, {"lo": lo, "hi": hi, "s": hi - 1, "div": div,
                                    "actual_hz": f_sys / (n * div)})
     return [plans[total] for total in sorted(plans)]
 
