@@ -29,7 +29,8 @@ bit:
 ![Two maps of the CAT25256, read at the clock edge and read at the end of the bit](docs/cat25256-two-runs.png)
 
 Both runs as a table: [data/shmoo.csv](data/shmoo.csv), one line per cell. The
-STDF files are in `runs/`. More on the [project page](https://tonyfrank.com/projects/eeprom-shmoo/).
+STDF files are in `runs/`, the KiCad project of the board in
+[hardware/](hardware). More on the [project page](https://tonyfrank.com/projects/eeprom-shmoo/).
 
 ## Start
 
@@ -252,6 +253,7 @@ ui/index.html         GUI
 runs/                 one JSONL and one STDF file per run (JSONL is not in the repository)
 data/shmoo.csv        both complete runs as one table
 docs/                 the maps above
+hardware/             KiCad project and fabrication files of the shmoo-dut board
 ```
 
 ## Not verified on hardware yet

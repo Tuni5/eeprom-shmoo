@@ -1,0 +1,3 @@
+(fp_lib_table
+  (lib (name "shmoo")(type "KiCad")(uri "${KIPRJMOD}/shmoo.pretty")(options "")(descr "project"))
+)

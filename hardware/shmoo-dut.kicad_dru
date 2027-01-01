@@ -1,0 +1,17 @@
+(version 1)
+
+# Fast class (SCK, MOSI, MISO, CS): never narrower than 0.3 mm (impedance for tuning R10)
+(rule "fast_min_width"
+  (condition "A.NetClass == 'Fast'")
+  (constraint track_width (min 0.3mm)))
+
+# L2 (GND) and L3 (supply) are planes: no tracks
+(rule "no_tracks_inner"
+  (layer inner)
+  (condition "A.Type == 'track'")
+  (constraint disallow track))
+
+# L4: of the fast signals only the CS hops after the translators (CS1_D..CS4_D)
+(rule "fast_L4_only_cs_d"
+  (layer "B.Cu")
+(condition "A.NetClass == 'Fast' && A.NetName != '/CS?_D' && A.NetName != '/MOSI_D' && A.NetName != '/MISO_D'"))
